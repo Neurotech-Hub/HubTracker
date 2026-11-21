@@ -82,8 +82,13 @@
                             <td class="billing-col-compact">{{ quote.issue_date.strftime('%Y-%m-%d') if quote.issue_date else '—' }}</td>
                             <td class="billing-col-compact">{{ quote.total_amount|currency }}</td>
                             <td class="text-end billing-actions billing-col-compact">
+                                {% if quote.public_token and quote.is_public %}
+                                <a href="{{ url_for('public_quote', public_token=quote.public_token) }}" class="btn btn-sm btn-outline-secondary me-1" target="_blank" rel="noopener noreferrer">View</a>
+                                {% else %}
+                                <a href="{{ url_for('billing_preview', bill_db_id=quote.id) }}" class="btn btn-sm btn-outline-secondary me-1" target="_blank" rel="noopener noreferrer">View</a>
+                                {% endif %}
                                 <form method="POST" action="{{ url_for('billing_mark_paid', bill_db_id=quote.id) }}" class="d-inline me-1">
-                                    <button type="submit" class="btn btn-sm btn-outline-success">Mark Paid</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Paid</button>
                                 </form>
                                 <form method="POST" action="{{ url_for('billing_archive', bill_db_id=quote.id) }}" class="d-inline me-1"
                                       onsubmit="return confirm('Archive this bill? It will move to the Archived section below.');">
@@ -163,6 +168,11 @@
                             <td class="billing-col-compact">{{ quote.paid_at.strftime('%Y-%m-%d') if quote.paid_at else '—' }}</td>
                             <td class="billing-col-compact">{{ quote.total_amount|currency }}</td>
                             <td class="text-end billing-actions billing-col-compact">
+                                {% if quote.public_token and quote.is_public %}
+                                <a href="{{ url_for('public_quote', public_token=quote.public_token) }}" class="btn btn-sm btn-outline-secondary me-1" target="_blank" rel="noopener noreferrer">View</a>
+                                {% else %}
+                                <a href="{{ url_for('billing_preview', bill_db_id=quote.id) }}" class="btn btn-sm btn-outline-secondary me-1" target="_blank" rel="noopener noreferrer">View</a>
+                                {% endif %}
                                 <form method="POST" action="{{ url_for('billing_unpay', bill_db_id=quote.id) }}" class="d-inline me-1">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary">Restore</button>
                                 </form>
@@ -238,8 +248,13 @@
                             <td class="billing-col-compact">{{ quote.issue_date.strftime('%Y-%m-%d') if quote.issue_date else '—' }}</td>
                             <td class="billing-col-compact">{{ quote.total_amount|currency }}</td>
                             <td class="text-end billing-actions billing-col-compact">
+                                {% if quote.public_token and quote.is_public %}
+                                <a href="{{ url_for('public_quote', public_token=quote.public_token) }}" class="btn btn-sm btn-outline-secondary me-1" target="_blank" rel="noopener noreferrer">View</a>
+                                {% else %}
+                                <a href="{{ url_for('billing_preview', bill_db_id=quote.id) }}" class="btn btn-sm btn-outline-secondary me-1" target="_blank" rel="noopener noreferrer">View</a>
+                                {% endif %}
                                 <form method="POST" action="{{ url_for('billing_mark_paid', bill_db_id=quote.id) }}" class="d-inline me-1">
-                                    <button type="submit" class="btn btn-sm btn-outline-success">Mark Paid</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Paid</button>
                                 </form>
                                 <form method="POST" action="{{ url_for('billing_unarchive', bill_db_id=quote.id) }}" class="d-inline me-1">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary">Restore</button>

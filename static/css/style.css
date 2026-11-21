@@ -1313,18 +1313,24 @@ textarea:disabled::placeholder {
 
 .table th {
     font-weight: 600;
-    font-size: 0.875rem;
+    font-size: 0.78rem;
     text-transform: uppercase;
     letter-spacing: 0.025em;
     color: #6c757d;
     border-bottom: 2px solid #dee2e6;
-    padding: 0.75rem;
+    padding: 0.45rem 0.6rem;
 }
 
 .table td {
-    padding: 0.75rem;
+    padding: 0.45rem 0.6rem;
     vertical-align: middle;
     border-bottom: 1px solid #f1f5f9;
+    font-size: 0.9rem;
+}
+
+.table.table-sm th,
+.table.table-sm td {
+    padding: 0.3rem 0.5rem;
 }
 
 .table-hover tbody tr:hover {
@@ -3358,7 +3364,7 @@ textarea:focus::placeholder {
 /* Admin table compact styling */
 .admin-table .table-sm td,
 .admin-table .table-sm th {
-    padding: 0.5rem 0.75rem;
+    padding: 0.3rem 0.5rem;
     vertical-align: middle;
 }
 
