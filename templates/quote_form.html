@@ -258,7 +258,7 @@
                                     <option value="payback" {% if finance_mode_value == 'payback' %}selected{% endif %}>Payback</option>
                                     <option value="profiting" {% if finance_mode_value == 'profiting' %}selected{% endif %}>Profiting</option>
                                 </select>
-                                <div class="input-group" style="width: 7.5rem; flex: 0 0 auto;">
+                                <div class="input-group{% if finance_mode_value != 'profiting' %} d-none{% endif %}" id="profitPercentGroup" style="width: 7.5rem; flex: 0 0 auto;">
                                     <input type="number" class="form-control" id="profitPercentInput" name="profit_percent"
                                            min="0" max="100" step="1"
                                            value="{{ profit_percent_value }}"
@@ -437,21 +437,28 @@ function bindLineItemListeners(container) {
     });
 }
 
+let allProjectOptions = [];
+
 function filterProjectsByClient() {
-    const clientId = document.getElementById('clientSelect').value;
+    const clientSelect = document.getElementById('clientSelect');
     const projectSelect = document.getElementById('projectSelect');
-    const options = projectSelect.querySelectorAll('option');
-    options.forEach(function(option) {
-        if (!option.value) {
-            option.hidden = false;
+    if (!clientSelect || !projectSelect || !allProjectOptions.length) {
+        return;
+    }
+    const clientId = String(clientSelect.value || '');
+    const previousValue = projectSelect.value;
+    projectSelect.innerHTML = '';
+    allProjectOptions.forEach(function(option) {
+        const clientMatch = !option.value || !clientId || String(option.dataset.clientId || '') === clientId;
+        if (!clientMatch) {
             return;
         }
-        const match = !clientId || option.dataset.clientId === clientId;
-        option.hidden = !match;
-        if (!match && option.selected) {
-            projectSelect.value = '';
-        }
+        projectSelect.appendChild(option.cloneNode(true));
     });
+    const stillValid = Array.from(projectSelect.options).some(function(option) {
+        return option.value === previousValue;
+    });
+    projectSelect.value = stillValid ? previousValue : '';
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -468,6 +475,12 @@ document.addEventListener('DOMContentLoaded', function() {
         shippingInput.disabled = document.getElementById('shippingTbd').checked;
         recalculateLiveTotals();
     });
+    const projectSelect = document.getElementById('projectSelect');
+    if (projectSelect) {
+        allProjectOptions = Array.from(projectSelect.options).map(function(option) {
+            return option.cloneNode(true);
+        });
+    }
     document.getElementById('clientSelect').addEventListener('change', filterProjectsByClient);
     if (document.querySelectorAll('#lineItemsBody tr').length === 0) {
         addLineItemRow();
@@ -477,13 +490,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const financeModeSelect = document.getElementById('financeModeSelect');
     const profitPercentInput = document.getElementById('profitPercentInput');
-    function syncProfitPercentDisabled() {
-        if (!financeModeSelect || !profitPercentInput) return;
-        profitPercentInput.disabled = financeModeSelect.value !== 'profiting';
+    const profitPercentGroup = document.getElementById('profitPercentGroup');
+    function syncProfitPercentVisibility() {
+        if (!financeModeSelect || !profitPercentInput || !profitPercentGroup) return;
+        const isProfiting = financeModeSelect.value === 'profiting';
+        profitPercentGroup.classList.toggle('d-none', !isProfiting);
+        profitPercentInput.disabled = !isProfiting;
     }
     if (financeModeSelect && profitPercentInput) {
-        financeModeSelect.addEventListener('change', syncProfitPercentDisabled);
-        syncProfitPercentDisabled();
+        financeModeSelect.addEventListener('change', syncProfitPercentVisibility);
+        syncProfitPercentVisibility();
         // Disabled inputs are omitted from POST; re-enable so the stored % is preserved on Payback saves.
         const quoteForm = profitPercentInput.closest('form');
         if (quoteForm) {

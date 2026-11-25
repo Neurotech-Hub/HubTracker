@@ -5231,10 +5231,16 @@ def _bucket_label(day, grain):
     return f'{day.month}/{day.day}'
 
 
+DEFAULT_SITE_ORIGIN = 'https://neurotech-hub.github.io'
+
+
 def _site_form_values(form, site=None):
     name = (form.get('name') or '').strip()
     slug = (form.get('slug') or '').strip().lower() or _slugify_site_name(name)
-    origin = _normalize_origin(form.get('origin'))
+    origin_raw = (form.get('origin') or '').strip()
+    if not origin_raw and site is None and request.method != 'POST':
+        origin_raw = DEFAULT_SITE_ORIGIN
+    origin = _normalize_origin(origin_raw)
     path_prefix = _normalize_path_prefix(form.get('path_prefix') or '/')
     is_active = form.get('is_active') == 'on' if form else True
     if site is None and 'is_active' not in form and request.method == 'GET':
@@ -5242,7 +5248,7 @@ def _site_form_values(form, site=None):
     return {
         'name': name,
         'slug': slug,
-        'origin': (form.get('origin') or '').strip(),
+        'origin': origin_raw,
         'normalized_origin': origin,
         'path_prefix': path_prefix,
         'is_active': is_active if request.method == 'POST' else (site.is_active if site else True),
@@ -5306,29 +5312,39 @@ def sites():
     if range_key not in ('day', 'week', 'month'):
         range_key = 'day'
     start, today, points, grain = _site_window(range_key)
-    views_by_bucket = {point: 0 for point in points}
-    sessions_by_bucket = {point: 0 for point in points}
+    views_by_site = {
+        site.id: {point: 0 for point in points}
+        for site in site_rows
+    }
+    sessions_in_range = 0
     for row in SiteDaily.query.filter(SiteDaily.day >= start, SiteDaily.day <= today):
         bucket = _bucket_day(row.day, grain)
-        if bucket in views_by_bucket:
-            views_by_bucket[bucket] += row.views
-            sessions_by_bucket[bucket] += row.sessions
+        sessions_in_range += row.sessions
+        site_buckets = views_by_site.get(row.site_id)
+        if site_buckets is not None and bucket in site_buckets:
+            site_buckets[bucket] += row.views
     views_today = db.session.query(func.coalesce(func.sum(SiteDaily.views), 0)).filter(
         SiteDaily.day == today
     ).scalar() or 0
     last_activity = db.session.query(func.max(SitePageview.created_at)).scalar()
+    chart_series = [
+        {
+            'name': site.name,
+            'data': [views_by_site[site.id][point] for point in points],
+        }
+        for site in site_rows
+    ]
     return render_template(
         'sites.html',
         rows=rows,
         range_key=range_key,
         range_labels={'day': 'Daily', 'week': 'Weekly', 'month': 'Monthly'},
         views_today=int(views_today),
-        views_in_range=sum(views_by_bucket.values()),
-        sessions_in_range=sum(sessions_by_bucket.values()),
+        views_in_range=sum(sum(buckets.values()) for buckets in views_by_site.values()),
+        sessions_in_range=sessions_in_range,
         last_seen=last_activity,
         chart_labels=[_bucket_label(point, grain) for point in points],
-        chart_views=[views_by_bucket[point] for point in points],
-        chart_sessions=[sessions_by_bucket[point] for point in points],
+        chart_series=chart_series,
     )
 
 
